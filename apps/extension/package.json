@@ -26,6 +26,7 @@
         "@tanstack/svelte-table": "^9.3.1",
         "@tanstack/table-core": "^9.3.1",
         "@webext-core/match-patterns": "^2.0.0",
+        "@webext-core/messaging": "^4.0.2",
         "bits-ui": "^2.20.0",
         "client-zip": "^2.5.1",
         "clsx": "^2.1.1",

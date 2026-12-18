@@ -1,7 +1,8 @@
 import { SvelteDate } from 'svelte/reactivity';
 import type { ExtractedGroup } from '@pagesieve/core/types';
-import type { ExtensionStatus, StatusLevel, ScrapeStatusUpdateRequest } from '@/types';
+import type { ExtensionStatus, StatusLevel } from '@/types';
 import type { ScrapeConfig } from '@pagesieve/core/schema';
+import { onMessage } from '@/messaging';
 import {
     getAllConfigs,
     getAllSnapshots,
@@ -93,23 +94,47 @@ export function setExtractedData(data: ExtractedGroup[]) {
     extractedData.data = data;
 }
 
+// Single shared listener for element picker events (messaging allows one listener per context)
+type ElementSelectedCallback = (data: { selector: string | null; foundElements: number }) => void;
+const elementPickerCallbacks = new Map<string, ElementSelectedCallback>();
+let removeElementPickerListener: (() => void) | null = null;
+
+export function registerElementPickerListener(
+    pickerId: string,
+    callback: ElementSelectedCallback,
+): () => void {
+    elementPickerCallbacks.set(pickerId, callback);
+    if (!removeElementPickerListener) {
+        removeElementPickerListener = onMessage('selectorElementSelected', ({ data }) => {
+            if (!data.pickerId) return;
+            const cb = elementPickerCallbacks.get(data.pickerId);
+            cb?.({ selector: data.selector, foundElements: data.foundElements });
+        });
+    }
+    return () => {
+        elementPickerCallbacks.delete(pickerId);
+        if (elementPickerCallbacks.size === 0 && removeElementPickerListener) {
+            removeElementPickerListener();
+            removeElementPickerListener = null;
+        }
+    };
+}
+
 // Listener for messages from background script to status
-browser.runtime.onMessage.addListener(async (request: ScrapeStatusUpdateRequest) => {
-    if (request.action === 'updateScrapeStatus') {
-        const { status, message, progressIndex, progressMax, results } = request;
-        if (results.length > 0) {
-            extractedData.data = [...request.results];
-        }
-        const progress =
-            progressIndex != null && progressMax != null
-                ? { progressIndex, progressMax }
-                : undefined;
-        setStatus(status, message, progress);
-        if (status == 'completed') {
-            // cleanup succeeded snapshot
-            // TODO: think about making this optional through a setting value
-            await removeSnapshot(scrapeConfig.id);
-        }
+onMessage('updateScrapeStatus', async ({ data }) => {
+    const { status, message, progressIndex, progressMax, results } = data;
+    if (results.length > 0) {
+        extractedData.data = [...results];
+    }
+    const progress =
+        progressIndex != null && progressMax != null
+            ? { progressIndex, progressMax }
+            : undefined;
+    setStatus(status, message, progress);
+    if (status == 'completed') {
+        // cleanup succeeded snapshot
+        // TODO: think about making this optional through a setting value
+        await removeSnapshot(scrapeConfig.id);
     }
 });
 

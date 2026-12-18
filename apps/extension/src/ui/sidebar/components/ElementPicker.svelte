@@ -9,8 +9,8 @@
 
     import * as Tooltip from '$lib/components/ui/tooltip/index.js';
 
-    import { setStatus } from '@/ui/sidebar/stores/ui.svelte';
-    import type { SelectedElementRequest } from '@/types';
+    import { setStatus, registerElementPickerListener } from '@/ui/sidebar/stores/ui.svelte';
+    import { sendMessage } from '@/messaging';
     import { isValidSelector } from '@pagesieve/core/util';
 
     let {
@@ -37,32 +37,31 @@
     let validation = $derived(isValidSelector(debouncedSelector));
     let isInvalid = $derived(debouncedSelector?.trim() && !validation.valid);
 
-    // This function will handle incoming messages from the content script.
-    function messageListener(message: SelectedElementRequest) {
-        if (message.action === 'selector-elementSelected' && message.pickerId === pickerId) {
-            // Update your store with the new selector.
-            cssSelector = message.selector;
-            foundElements = message.foundElements;
-        }
-    }
+    let unregisterListener: (() => void) | null = null;
 
     onMount(() => {
         pickerId = crypto.randomUUID();
-        browser.runtime.onMessage.addListener(messageListener);
+        unregisterListener = registerElementPickerListener(pickerId, ({ selector, foundElements: count }) => {
+            cssSelector = selector;
+            foundElements = count;
+        });
     });
 
     onDestroy(() => {
-        browser.runtime.onMessage.removeListener(messageListener);
+        unregisterListener?.();
     });
 
     async function handleInspect() {
         const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
         if (tab?.id) {
-            const response = await browser.tabs.sendMessage(tab.id, {
-                action: 'inspector-activate',
-                pickerId: pickerId,
-                container: container,
-            });
+            const response = await sendMessage(
+                'inspectorActivate',
+                {
+                    pickerId: pickerId,
+                    container: container,
+                },
+                tab.id,
+            );
             if (response.isActive) {
                 pickingElement = true;
                 previousSelector = cssSelector;
@@ -75,9 +74,7 @@
         const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
         if (tab?.id) {
             if (highlightingElement) {
-                const response = await browser.tabs.sendMessage(tab.id, {
-                    action: 'inspector-deactivate',
-                });
+                const response = await sendMessage('inspectorDeactivate', undefined, tab.id);
 
                 if (!response.isActive) {
                     pickingElement = false;
@@ -87,12 +84,15 @@
                 }
                 return;
             } else {
-                const response = await browser.tabs.sendMessage(tab.id, {
-                    action: 'inspector-highlight',
-                    selector: cssSelector,
-                    pickerId: pickerId,
-                    container: container,
-                });
+                const response = await sendMessage(
+                    'inspectorHighlight',
+                    {
+                        selector: cssSelector,
+                        pickerId: pickerId,
+                        container: container,
+                    },
+                    tab.id,
+                );
                 if (response.isActive) {
                     pickingElement = true;
                     highlightingElement = true;
@@ -109,9 +109,7 @@
     async function acceptSelection() {
         const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
         if (tab?.id) {
-            const response = await browser.tabs.sendMessage(tab.id, {
-                action: 'inspector-accept',
-            });
+            const response = await sendMessage('inspectorAccept', undefined, tab.id);
 
             if (response.computedSelector) {
                 cssSelector = response.computedSelector;
@@ -126,9 +124,7 @@
     async function cancelSelection() {
         const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
         if (tab?.id) {
-            const response = await browser.tabs.sendMessage(tab.id, {
-                action: 'inspector-deactivate',
-            });
+            const response = await sendMessage('inspectorDeactivate', undefined, tab.id);
 
             if (!response.isActive) {
                 pickingElement = false;
@@ -194,6 +190,7 @@
                     <Toggle
                         onclick={handleHighlight}
                         variant="outline"
+                        disabled={cssSelector == null || cssSelector === ""}
                         class="data-[state=on]:bg-transparent data-[state=on]:*:[svg]:fill-yellow-500 data-[state=on]:*:[svg]:stroke-yellow-500"
                     >
                         <Highlighter color="#fff" />

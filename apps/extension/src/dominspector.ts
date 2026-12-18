@@ -1,6 +1,7 @@
 import { DomPredictionHelper } from '@/selectorgadget';
 import { browserEngine } from './browserEngine';
 import { isXPath } from '@pagesieve/core/extractor';
+import { sendMessage } from '@/messaging';
 
 export class DOMInspector {
     /*^
@@ -396,11 +397,12 @@ export class DOMInspector {
             this.predictedSelector = selector;
             foundElements = this.showSelectorHighlight(selector);
         }
-        browser.runtime.sendMessage({
-            action: 'selector-elementSelected',
+        sendMessage('selectorElementSelected', {
             selector: selector,
             foundElements,
             pickerId: this.activePickerId,
+        }).catch(() => {
+            // Sidebar may be closed
         });
     }
 

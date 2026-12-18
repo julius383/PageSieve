@@ -23,6 +23,7 @@
     import { downloadBundle, clipboardCopy, downloadFormat } from '@/ui/sidebar/util';
 
     import { extractedData, resetExtractedData } from '@/ui/sidebar/stores/ui.svelte';
+    import { sendMessage } from '@/messaging';
     import {
         saveResults,
         getLatestResults,
@@ -91,7 +92,7 @@
     async function showInNewTab() {
         await saveLogs($logStore);
         await saveResults(extractedData.data || []);
-        await browser.runtime.sendMessage({ action: 'openFullPage' });
+        await sendMessage('openFullPage', undefined);
     }
 
     async function handleResetData() {

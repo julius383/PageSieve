@@ -1,11 +1,11 @@
 import type { ExtractedGroup } from '@pagesieve/core/types';
-import type { MessageRequest } from '@/types';
 import type { SelectorGroup } from '@pagesieve/core/schema';
 import { DOMInspector } from '@/dominspector';
 import { getLogger } from '@pagesieve/core/logger';
 import { initExtensionLogger } from '@/logger';
 import { executeExtraction } from '@pagesieve/core/extractor';
 import { browserEngine } from '@/browserEngine';
+import { onMessage } from '@/messaging';
 
 declare global {
     interface Window {
@@ -75,132 +75,145 @@ export default defineContentScript({
             inspector?.deactivate();
         }
 
-        browser.runtime.onMessage.addListener(async (request: MessageRequest): Promise<unknown> => {
-            if (request.action === 'sidebar-closing') {
-                // console.log('unloading sidebar in content script');
-                cleanup();
-                return { success: true };
-            } else if (request.action === 'extractData') {
-                try {
-                    const result = await extractDataFromPage(request.selectors);
-                    return {
-                        result,
-                        success: true,
-                    };
-                } catch (error) {
-                    return {
-                        result: [],
-                        success: false,
-                        error: error instanceof Error ? error.message : 'Unknown error occurred',
-                    };
-                }
-            } else if (request.action === 'waitForSelector') {
-                const { selector, timeout } = request;
-                const pollMs = 50;
-                return new Promise((resolve) => {
-                    const start = performance.now();
+        onMessage('sidebarClosing', () => {
+            // console.log('unloading sidebar in content script');
+            cleanup();
+            return { success: true };
+        });
 
-                    const tick = async () => {
-                        const el = await browserEngine.querySelector(document, selector);
-                        if (el && el.checkVisibility()) {
-                            return resolve({ success: true, succeeded: true });
-                        }
-
-                        if (performance.now() - start > timeout) {
-                            return resolve({
-                                success: false,
-                                error: `Timed out waiting for "${selector}"`,
-                            });
-                        }
-                        setTimeout(tick, pollMs);
-                    };
-
-                    tick();
-                });
-            } else if (request.action === 'inspector-activate') {
-                if (inspector.isActive && inspector.activePickerId !== request.pickerId) {
-                    inspector.deactivate();
-                }
-                inspector.activate(request.pickerId, request.container);
-                return { isActive: inspector.isActive };
-            } else if (request.action === 'inspector-deactivate') {
-                inspector.deactivate();
-                return { isActive: inspector.isActive };
-            } else if (request.action === 'inspector-highlight') {
-                if (inspector.isActive && inspector.activePickerId !== request.pickerId) {
-                    inspector.deactivate();
-                }
-                inspector.activate(request.pickerId, request.container, false);
-                const foundElements = inspector.showSelectorHighlight(request.selector);
-                return { isActive: inspector.isActive, foundElements: foundElements };
-            } else if (request.action === 'inspector-accept') {
-                const selector = inspector.guessSelector();
-                inspector.deactivate();
-                return { computedSelector: selector };
-            } else if (request.action === 'computePageHash') {
-                let text: string = '';
-
-                request.selectors.forEach(async (elem) => {
-                    if (elem.container) {
-                        const containers = await browserEngine.querySelectorAll(
-                            document.body,
-                            elem.container,
-                        );
-                        logger.debug('Found {count} container elements', {
-                            count: containers.length,
-                        });
-                        if (containers.length > 0) {
-                            text += containers.map((i) => (i as HTMLElement).innerText).join();
-                        }
-                    }
-                });
-
-                if (text.trim() === '') {
-                    text = document.body.innerText.replace(/\s+/g, ' ').trim();
-                }
-
-                const buffer = await crypto.subtle.digest(
-                    'SHA-256',
-                    new TextEncoder().encode(text),
-                );
-
-                const hash = [...new Uint8Array(buffer)]
-                    .map((b) => b.toString(16).padStart(2, '0'))
-                    .join('');
-                return { pageHash: hash };
-            } else if (request.action === 'clickAndWaitForStable') {
-                const el = browserEngine.querySelector(document.body, request.selector);
-                if (!el) {
-                    logger.error('Element not found for click: {selector}', {
-                        selector: request.selector,
-                    });
-                    return {
-                        success: false,
-                        error: `Element with selector '${request.selector}' not found.`,
-                    };
-                }
-                logger.debug('setting up dom stability');
-
-                const stabilityDuration = request.stabilityDuration ?? 700;
-
-                const waitPromise = waitForDOMStable(request.timeout, stabilityDuration);
-
-                (el as HTMLElement).click();
-
-                logger.debug('Click initiated, now waiting for DOM to stabilize...');
-                const stable = await waitPromise;
-
-                if (!stable) {
-                    return {
-                        success: false,
-                        error: `DOM did not stabilize within ${request.timeout}ms after click.`,
-                    };
-                }
-
-                logger.debug('DOM is stable after click.');
-                return { success: true };
+        onMessage('extractData', async ({ data }) => {
+            try {
+                const result = await extractDataFromPage(data.selectors);
+                return {
+                    result,
+                    success: true,
+                };
+            } catch (error) {
+                return {
+                    result: [],
+                    success: false,
+                    error: error instanceof Error ? error.message : 'Unknown error occurred',
+                };
             }
-            return false;
+        });
+
+        onMessage('waitForSelector', ({ data }) => {
+            const { selector, timeout } = data;
+            const pollMs = 50;
+            return new Promise((resolve) => {
+                const start = performance.now();
+
+                const tick = async () => {
+                    const el = await browserEngine.querySelector(document, selector);
+                    if (el && el.checkVisibility()) {
+                        return resolve({ success: true, succeeded: true });
+                    }
+
+                    if (performance.now() - start > timeout) {
+                        return resolve({
+                            success: false,
+                            error: `Timed out waiting for "${selector}"`,
+                        });
+                    }
+                    setTimeout(tick, pollMs);
+                };
+
+                tick();
+            });
+        });
+
+        onMessage('inspectorActivate', ({ data }) => {
+            if (inspector.isActive && inspector.activePickerId !== data.pickerId) {
+                inspector.deactivate();
+            }
+            inspector.activate(data.pickerId, data.container);
+            return { isActive: inspector.isActive };
+        });
+
+        onMessage('inspectorDeactivate', () => {
+            inspector.deactivate();
+            return { isActive: inspector.isActive };
+        });
+
+        onMessage('inspectorHighlight', ({ data }) => {
+            if (inspector.isActive && inspector.activePickerId !== data.pickerId) {
+                inspector.deactivate();
+            }
+            inspector.activate(data.pickerId, data.container, false);
+            const foundElements = inspector.showSelectorHighlight(data.selector);
+            return { isActive: inspector.isActive, foundElements: foundElements };
+        });
+
+        onMessage('inspectorAccept', () => {
+            const selector = inspector.guessSelector();
+            inspector.deactivate();
+            return { computedSelector: selector };
+        });
+
+        onMessage('computePageHash', async ({ data }) => {
+            let text: string = '';
+
+            for (const elem of data.selectors) {
+                if (elem.container) {
+                    const containers = await browserEngine.querySelectorAll(
+                        document.body,
+                        elem.container,
+                    );
+                    logger.debug('Found {count} container elements', {
+                        count: containers.length,
+                    });
+                    if (containers.length > 0) {
+                        text += containers.map((i) => (i as HTMLElement).innerText).join();
+                    }
+                }
+            }
+
+            if (text.trim() === '') {
+                text = document.body.innerText.replace(/\s+/g, ' ').trim();
+            }
+
+            const buffer = await crypto.subtle.digest(
+                'SHA-256',
+                new TextEncoder().encode(text),
+            );
+
+            const hash = [...new Uint8Array(buffer)]
+                .map((b) => b.toString(16).padStart(2, '0'))
+                .join('');
+            return { pageHash: hash };
+        });
+
+        onMessage('clickAndWaitForStable', async ({ data }) => {
+            const el = browserEngine.querySelector(document.body, data.selector);
+            if (!el) {
+                logger.error('Element not found for click: {selector}', {
+                    selector: data.selector,
+                });
+                return {
+                    success: false,
+                    error: `Element with selector '${data.selector}' not found.`,
+                };
+            }
+            logger.debug('setting up dom stability');
+
+            const stabilityDuration = data.stabilityDuration ?? 700;
+
+            const waitPromise = waitForDOMStable(data.timeout, stabilityDuration);
+
+            (el as HTMLElement).click();
+
+            logger.debug('Click initiated, now waiting for DOM to stabilize...');
+            const stable = await waitPromise;
+
+            if (!stable) {
+                return {
+                    success: false,
+                    error: `DOM did not stabilize within ${data.timeout}ms after click.`,
+                };
+            }
+
+            logger.debug('DOM is stable after click.');
+            return { success: true };
         });
     },
 });

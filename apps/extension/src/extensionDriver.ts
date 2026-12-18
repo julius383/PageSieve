@@ -1,19 +1,22 @@
 import { fromPromise } from 'xstate';
 import { type ScrapeActorDriver } from '@pagesieve/core/scrapeMachine';
 import { type ExtractedGroup, PaginationStateStatus } from '@pagesieve/core/types';
+import type { GetDataType, GetReturnType } from '@webext-core/messaging';
+import { sendMessage, type ProtocolMap } from '@/messaging';
 
 /*  implements timed retry in cases where content script in yet to be injected into
  *  page such as when navigation just finished
  */
-async function sendMessageWithRetry<T = unknown>(
+async function sendMessageWithRetry<TType extends keyof ProtocolMap>(
+    type: TType,
+    data: GetDataType<ProtocolMap[TType]>,
     tabId: number,
-    message: unknown,
     timeoutMs: number = 5000,
-): Promise<T> {
+): Promise<GetReturnType<ProtocolMap[TType]>> {
     const startTime = Date.now();
     while (Date.now() - startTime < timeoutMs) {
         try {
-            return (await browser.tabs.sendMessage(tabId, message)) as T;
+            return await sendMessage(type, data, tabId);
         } catch (err: unknown) {
             const errMsg = err instanceof Error ? err.message : String(err);
             if (
@@ -100,17 +103,13 @@ export const extensionDriver: ScrapeActorDriver = {
 
         const startTime = Date.now();
         const remainingTimeout = Math.max(1000, timeout - (Date.now() - startTime));
-        const response = await sendMessageWithRetry<{
-            success?: boolean;
-            succeeded?: boolean;
-            error?: string;
-        }>(
-            tab.id,
+        const response = await sendMessageWithRetry(
+            'waitForSelector',
             {
-                action: 'waitForSelector',
                 selector,
                 timeout: remainingTimeout,
             },
+            tab.id,
             timeout,
         );
 
@@ -121,23 +120,25 @@ export const extensionDriver: ScrapeActorDriver = {
     }),
     extractData: fromPromise(async ({ input }) => {
         const tab = await getActiveTab();
-        const response = await sendMessageWithRetry<{
-            success: boolean;
-            result?: ExtractedGroup[];
-            error?: string;
-        }>(tab.id, {
-            action: 'extractData',
-            selectors: input.selectors,
-        });
+        const response = await sendMessageWithRetry(
+            'extractData',
+            {
+                selectors: input.selectors,
+            },
+            tab.id,
+        );
         if (!response.success) throw new Error(response.error);
         return (response.result || []) as ExtractedGroup[];
     }),
     computePageHash: fromPromise(async ({ input }) => {
         const tab = await getActiveTab();
-        return await sendMessageWithRetry<{ pageHash: string }>(tab.id, {
-            action: 'computePageHash',
-            selectors: input.selectors,
-        });
+        return await sendMessageWithRetry(
+            'computePageHash',
+            {
+                selectors: input.selectors,
+            },
+            tab.id,
+        );
     }),
     navigate: fromPromise(async ({ input }) => {
         const { config } = input;
@@ -208,11 +209,14 @@ export const extensionDriver: ScrapeActorDriver = {
                 browser.tabs.onUpdated.addListener(listener);
             });
 
-            const spaPromise = sendMessageWithRetry<object>(tab.id, {
-                action: 'clickAndWaitForStable',
-                selector: pagination.nextSelector,
-                timeout: config.options.timeoutMs,
-            }).then((v) => ({ type: 'spa' as const, ...v }));
+            const spaPromise = sendMessageWithRetry(
+                'clickAndWaitForStable',
+                {
+                    selector: pagination.nextSelector,
+                    timeout: config.options.timeoutMs,
+                },
+                tab.id,
+            ).then((v) => ({ type: 'spa' as const, ...v }));
 
             try {
                 const result = await Promise.race([spaPromise, navPromise]);

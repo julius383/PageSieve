@@ -17,6 +17,7 @@ import { ScrapeConfig } from '@pagesieve/core/schema';
 import { getConfig, saveToBrowser } from '@/ui/sidebar/services/storage';
 import { promptConflict } from '@/ui/sidebar/services/conflict.svelte';
 import { type ExtractedGroup, PaginationStateStatus } from '@pagesieve/core/types';
+import { sendMessage } from '@/messaging';
 
 /**
  * Extracts data from current tab using defined selector. Returns via
@@ -27,10 +28,13 @@ export async function extractData(selectors: SelectorGroup[]): Promise<void> {
         const tabs = await browser.tabs.query({ active: true, currentWindow: true });
         if (tabs[0]?.id) {
             setStatus('extracting', `Extracting data from ${tabs[0].url}`);
-            const response = await browser.tabs.sendMessage(tabs[0].id, {
-                action: 'extractData',
-                selectors: JSON.parse(JSON.stringify(selectors)),
-            });
+            const response = await sendMessage(
+                'extractData',
+                {
+                    selectors: JSON.parse(JSON.stringify(selectors)),
+                },
+                tabs[0].id,
+            );
 
             if (response && response.result) {
                 if (scrapeConfig.options.appendData) {
@@ -216,18 +220,17 @@ export async function navigateTo(config: ScrapeConfig) {
             if (normalizeUrl(tab.url as string) !== normalizeUrl(config.url) && urlPatternNoMatch) {
                 currentURL = undefined;
             }
-            const navRes = await browser.runtime.sendMessage({
-                action: 'testNavigate',
+            const navRes = await sendMessage('testNavigate', {
                 config: config,
                 tabUrl: currentURL,
             });
-            if (navRes.paginationStatus === PaginationStateStatus.Failed) {
+            if (navRes?.paginationStatus === PaginationStateStatus.Failed) {
                 setStatus(
                     'errored',
                     `failed to navigate to next page with ${config.pagination.mode}`,
                 );
             }
-            return navRes.paginationStatus;
+            return navRes?.paginationStatus;
         },
     );
 }
@@ -275,12 +278,11 @@ export async function runConfig() {
         scrapeConfig.id = await generateConfigId(scrapeConfig.url || '', config.selectors);
 
         // Trigger the background machine
-        browser.runtime.sendMessage({
-            action: 'runMain',
+        sendMessage('runMain', {
             config,
             // tabId: tab.id,
             tabUrl: tab.url,
-        });
+        }).catch(() => {});
     } else {
         const urlPatternNoMatch = !matchURLPattern(config.urlPattern, tab.url);
         let currentURL: string | undefined = tab?.url;
@@ -290,18 +292,15 @@ export async function runConfig() {
         }
         scrapeConfig.id = await generateConfigId(scrapeConfig.url || '', config.selectors);
 
-        browser.runtime.sendMessage({
-            action: 'runMain',
+        sendMessage('runMain', {
             config,
             // tabId: tab.id,
             tabUrl: currentURL,
-        });
+        }).catch(() => {});
     }
 }
 
 export async function stopRun() {
     // Trigger the background machine
-    browser.runtime.sendMessage({
-        action: 'stopMain',
-    });
+    sendMessage('stopMain', undefined).catch(() => {});
 }

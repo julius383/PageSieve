@@ -2,9 +2,10 @@ import { createActor, type SnapshotFrom, type Actor, type Subscription } from 'x
 import { type ScrapeContext, createScrapeMachine } from '@pagesieve/core/scrapeMachine';
 import { extensionDriver } from '@/extensionDriver';
 import { PaginationStateStatus } from '@pagesieve/core/types';
-import type { BackgroundRequest, StatusLevel, ScrapeStatusUpdateRequest } from '@/types';
+import type { StatusLevel } from '@/types';
 import { getLogger } from '@pagesieve/core/logger';
 import { initExtensionLogger } from '@/logger';
+import { sendMessage, onMessage } from '@/messaging';
 
 export default defineBackground(() => {
     // Executed when background is loaded
@@ -102,13 +103,14 @@ export default defineBackground(() => {
             message = `Finished scraping. Found ${totalResults} items on ${context.currentPage} pages`;
         }
 
-        browser.runtime.sendMessage({
-            action: 'updateScrapeStatus',
+        sendMessage('updateScrapeStatus', {
             status: currentState,
             message,
             results: context.results,
             ...progress,
-        } as ScrapeStatusUpdateRequest);
+        }).catch(() => {
+            // Sidebar may be closed
+        });
     }
 
     async function cleanupContentScripts() {
@@ -120,9 +122,7 @@ export default defineBackground(() => {
                 .filter((tab) => tab.id !== undefined)
                 .map(async (tab) => {
                     try {
-                        await browser.tabs.sendMessage(tab.id!, {
-                            action: 'sidebar-closing',
-                        });
+                        await sendMessage('sidebarClosing', undefined, tab.id!);
                     } catch {
                         // No content script
                     }
@@ -138,92 +138,98 @@ export default defineBackground(() => {
         });
     });
 
-    browser.runtime.onMessage.addListener(async (request: BackgroundRequest) => {
-        if (request.action === 'runMain') {
-            if (scrapeActor) scrapeActor.stop();
+    onMessage('runMain', ({ data }) => {
+        if (scrapeActor) scrapeActor.stop();
 
-            scrapeActor = createActor(scrapeMachine, {
+        scrapeActor = createActor(scrapeMachine, {
+            input: {
+                config: data.config,
+                startURL: data.tabUrl,
+            },
+        });
+
+        logger.debug('Created actor with {config}', { config: data.config });
+        scrapeActor.subscribe(actorSubscriber);
+        scrapeActor.start();
+        scrapeActor.send({ type: 'START' });
+    });
+
+    onMessage('stopMain', () => {
+        // Handle stop request from Sidebar
+        if (scrapeActor) {
+            scrapeActor.send({ type: 'STOP' });
+            scrapeActor?.stop();
+            scrapeActor = null;
+        }
+        return { success: true };
+    });
+
+    onMessage('getTabUrl', async () => {
+        const [tab] = await browser.tabs.query({
+            active: true,
+            currentWindow: true,
+        });
+        if (tab?.id) {
+            return { url: tab.url, title: tab.title };
+        }
+    });
+
+    onMessage('openFullPage', async ({ data }) => {
+        await browser.tabs.create({
+            url: '/fullpage.html',
+            active: data?.makeActive ?? false,
+        });
+    });
+
+    onMessage('testNavigate', async ({ data }) => {
+        if (scrapeActor) scrapeActor.stop();
+
+        const [tab] = await browser.tabs.query({
+            active: true,
+            currentWindow: true,
+        });
+        if (tab?.id && tab?.url) {
+            const testActor = createActor(scrapeMachine, {
                 input: {
-                    config: request.config,
-                    startURL: request.tabUrl,
+                    config: data.config,
+                    startURL: data.tabUrl,
                 },
             });
+            scrapeActor = testActor;
 
-            logger.debug('Created actor with {config}', { config: request.config });
-            scrapeActor.subscribe(actorSubscriber);
-            scrapeActor.start();
-            scrapeActor.send({ type: 'START' });
-        } else if (request.action === 'stopMain') {
-            // Handle stop request from Sidebar
-            if (scrapeActor) {
-                scrapeActor.send({ type: 'STOP' });
-                scrapeActor?.stop();
-                scrapeActor = null;
-            }
-            return Promise.resolve({ success: true });
-        } else if (request.action === 'getTabUrl') {
-            const [tab] = await browser.tabs.query({
-                active: true,
-                currentWindow: true,
-            });
-            if (tab?.id) {
-                return { url: tab.url, title: tab.title };
-            }
-        } else if (request.action === 'openFullPage') {
-            await browser.tabs.create({
-                url: '/fullpage.html',
-                active: request?.makeActive ?? false,
-            });
-            return;
-        } else if (request.action === 'testNavigate') {
-            if (scrapeActor) scrapeActor.stop();
+            return new Promise((resolve) => {
+                let subscription: Subscription | undefined;
+                let settled = false;
 
-            const [tab] = await browser.tabs.query({
-                active: true,
-                currentWindow: true,
-            });
-            if (tab?.id && tab?.url) {
-                const testActor = createActor(scrapeMachine, {
-                    input: {
-                        config: request.config,
-                        startURL: request.tabUrl,
-                    },
+                const finish = (paginationStatus: PaginationStateStatus) => {
+                    if (settled) return;
+                    settled = true;
+                    subscription?.unsubscribe();
+                    testActor.stop();
+                    if (scrapeActor === testActor) {
+                        scrapeActor = null;
+                    }
+                    resolve({ paginationStatus });
+                };
+
+                subscription = testActor.subscribe((snapshot) => {
+                    actorSubscriber(snapshot);
+                    const currentState = (
+                        snapshot.value instanceof Object
+                            ? Object.keys(snapshot.value)[0]
+                            : snapshot.value
+                    ) as StatusLevel;
+                    if (currentState === 'completed') {
+                        finish(PaginationStateStatus.InProgress);
+                    } else if (currentState === 'errored') {
+                        finish(PaginationStateStatus.Failed);
+                    }
                 });
-                scrapeActor = testActor;
 
-                return new Promise((resolve) => {
-                    let subscription: Subscription | undefined;
-                    let settled = false;
-
-                    const finish = (paginationStatus: PaginationStateStatus) => {
-                        if (settled) return;
-                        settled = true;
-                        subscription?.unsubscribe();
-                        testActor.stop();
-                        if (scrapeActor === testActor) {
-                            scrapeActor = null;
-                        }
-                        resolve({ paginationStatus });
-                    };
-
-                    subscription = testActor.subscribe((snapshot) => {
-                        actorSubscriber(snapshot);
-                        const currentState = (
-                            snapshot.value instanceof Object
-                                ? Object.keys(snapshot.value)[0]
-                                : snapshot.value
-                        ) as StatusLevel;
-                        if (currentState === 'completed') {
-                            finish(PaginationStateStatus.InProgress);
-                        } else if (currentState === 'errored') {
-                            finish(PaginationStateStatus.Failed);
-                        }
-                    });
-
-                    testActor.start();
-                    testActor.send({ type: 'TEST_PAGINATION' });
-                });
-            }
+                testActor.start();
+                testActor.send({ type: 'TEST_PAGINATION' });
+            });
         }
+        return undefined;
     });
 });

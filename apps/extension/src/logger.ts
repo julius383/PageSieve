@@ -1,10 +1,9 @@
 import { configure, getConsoleSink, getLogger, type LogRecord } from '@logtape/logtape';
+import { sendMessage, onMessage } from '@/messaging';
 
 let nativePort: browser.runtime.Port | null = null;
 
 let isInitialized = false;
-let backgroundMessageListener: ((message: { action?: string; record?: LogRecord }) => void) | null =
-    null;
 
 function getNativePort() {
     if (!nativePort) {
@@ -45,14 +44,11 @@ export const initExtensionLogger = async () => {
                     console: getConsoleSink(),
                     store: (record) => {
                         if (typeof browser !== 'undefined' && browser.runtime?.sendMessage) {
-                            browser.runtime
-                                .sendMessage({
-                                    action: 'addToLogStore',
-                                    record: serializeRecord(record),
-                                })
-                                .catch(() => {
-                                    // ignore errors
-                                });
+                            sendMessage('addToLogStore', {
+                                record: serializeRecord(record),
+                            }).catch(() => {
+                                // ignore errors
+                            });
                         }
                     },
                     relay: (record) => {
@@ -80,17 +76,14 @@ export const initExtensionLogger = async () => {
             });
 
             if (typeof browser !== 'undefined' && browser.runtime?.onMessage) {
-                backgroundMessageListener = (message) => {
-                    if (message.action === 'LOG_RAW' && message.record) {
-                        const record = message.record;
-                        const logger = getLogger(record.category);
-                        const messageText = Array.isArray(record.message)
-                            ? record.message.join('')
-                            : String(record.message);
-                        logger[record.level as 'debug'](messageText, record.properties);
-                    }
-                };
-                browser.runtime.onMessage.addListener(backgroundMessageListener);
+                onMessage('LOG_RAW', ({ data }) => {
+                    const record = data.record;
+                    const logger = getLogger(record.category);
+                    const messageText = Array.isArray(record.message)
+                        ? record.message.join('')
+                        : String(record.message);
+                    logger[record.level as 'debug'](messageText, record.properties);
+                });
             }
         } catch (e) {
             console.error('Failed to initialize background logger:', e);
@@ -101,14 +94,11 @@ export const initExtensionLogger = async () => {
             sinks: {
                 forwarder: (record) => {
                     if (typeof browser !== 'undefined' && browser.runtime?.sendMessage) {
-                        browser.runtime
-                            .sendMessage({
-                                action: 'LOG_RAW',
-                                record: serializeRecord(record),
-                            })
-                            .catch(() => {
-                                // ignore errors
-                            });
+                        sendMessage('LOG_RAW', {
+                            record: serializeRecord(record),
+                        }).catch(() => {
+                            // ignore errors
+                        });
                     }
                 },
                 console: getConsoleSink(),
