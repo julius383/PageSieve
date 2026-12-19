@@ -12,7 +12,7 @@
         ChevronDown,
         ChevronUp,
     } from '@lucide/svelte';
-    import { JsonViewer } from '@kaifronsdal/svelte-json-viewer';
+    import Inspect from 'svelte-inspect-value';
     import * as Accordion from '$lib/components/ui/accordion/index.js';
     import { confirm } from '@/ui/sidebar/services/confirm.svelte';
     import DataTable from '@/ui/sidebar/components/DataTable.svelte';
@@ -317,10 +317,59 @@
                 </div>
             </ScrollArea>
         </Tabs.Content>
-        <Tabs.Content value="json" class="flex-1 min-h-0 px-4 overflow-auto">
-            <div class="p-4 rounded-md text-sm overflow-wrap">
-                <JsonViewer value={extractedData.data} />
+        <Tabs.Content value="json" class="flex-1 min-h-0 min-w-0 w-full px-2 overflow-auto">
+            <div class="p-2 rounded-md inspect-scroll-container">
+                <Inspect
+                    value={extractedData.data.length > 1
+                        ? extractedData.data
+                        : extractedData.data[0]?.results}
+                    expandLevel={extractedData.data.length > 1 ? 4 : 2}
+                    theme="dark"
+                    borderless={true}
+                    --inspect-font-size='14px'
+                />
             </div>
         </Tabs.Content>
     </Tabs.Root>
 </div>
+
+<style>
+    .inspect-scroll-container :global(.svelte-inspect-value) {
+        --inspect-width: max-content;
+        --inspect-min-width: 100%;
+        --inspect-max-width: none;
+        container-type: normal;
+        overflow: visible;
+    }
+
+    .inspect-scroll-container :global(.svelte-inspect-value .body) {
+        overflow: visible;
+    }
+
+    .inspect-scroll-container :global(.svelte-inspect-value .line) {
+        width: max-content;
+        min-width: 100%;
+        max-width: none;
+    }
+
+    .inspect-scroll-container :global(.svelte-inspect-value .value),
+    .inspect-scroll-container :global(.svelte-inspect-value .stringvalue) {
+        overflow: visible;
+        text-overflow: unset;
+        max-width: none;
+    }
+
+    .inspect-scroll-container :global(.svelte-inspect-value .indent) {
+        overflow: visible;
+        max-height: none;
+    }
+
+    .inspect-scroll-container :global(.svelte-inspect-value .tools) {
+        position: sticky;
+        top: auto;
+        bottom: auto;
+        right: 0;
+        margin-left: auto;
+        flex-shrink: 0;
+    }
+</style>
