@@ -12,7 +12,6 @@ a file against the current ScrapeConfig Zod schema.
 The cli can be installed from npmjs or directly from the repo by running `just
 install-cli` which builds and installs the app globally with bun.
 
-
 ```
 npm install pagesieve-cli
 ```
@@ -22,7 +21,6 @@ In order to use the cli you need to install Chromium from Playwright
 ```
 npx playwright install chromium
 ```
-
 
 ## Usage
 
@@ -66,7 +64,6 @@ Command: help
    help [command] display help for command
 ```
 
-
 ### Extra Configuration
 
 In development a custom proxy that serves versions of websites cached using
@@ -78,14 +75,13 @@ to maintain a separate version for testing
 The easiest option is adding the `mitmproxy` certificate to the system store
 and set `NODE_USE_SYSTEM_CA=1` in the cli environment.
 
-Alternatively for the cheerio engine add the `mitmproxy` certificate (`NODE_EXTRA_CA_CERTS`) as an extra 
+Alternatively for the cheerio engine add the `mitmproxy` certificate (`NODE_EXTRA_CA_CERTS`) as an extra
 and set the hash of the proxy as an exception in chromium `PAGESIEVE_PROXY_SPKI`:
 
 ```bash
 export NODE_EXTRA_CA_CERTS=~/.mitmproxy/mitmproxy-ca-cert.pem
 export PAGESIEVE_PROXY_SPKI="$(openssl x509 -in ~/.mitmproxy/mitmproxy-ca-cert.pem -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | openssl enc -base64)"
 ```
-
 
 [1]: https://github.com/gildas-lormeau/SingleFile
 [2]: https://docs.mitmproxy.org/

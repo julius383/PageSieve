@@ -9,12 +9,18 @@
     },
     "homepage": "https://julius383.github.io/PageSieve/",
     "bugs": "https://github.com/julius383/PageSieve/issues",
-    "keywords": ["cli", "scraping"],
+    "keywords": [
+        "cli",
+        "scraping"
+    ],
     "type": "module",
     "bin": {
         "pagesieve": "./dist/index.js"
     },
-    "files": ["dist", "README.md"],
+    "files": [
+        "dist",
+        "README.md"
+    ],
     "scripts": {
         "build": "vite build && chmod +x ./dist/index.js",
         "dev": "vite build --watch",

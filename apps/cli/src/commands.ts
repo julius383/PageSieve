@@ -116,7 +116,6 @@ function checkFile(config: string): unknown {
 
 program.name('pagesieve').description('PageSieve scraping toolkit');
 
-
 // TODO: add interactive mode
 program
     .command('run')
@@ -243,13 +242,13 @@ export function dumpHelp() {
     const helper = program.createHelp();
 
     const commands = helper.visibleCommands(program);
-    commands.forEach(cmd => {
+    commands.forEach((cmd) => {
         console.log(`Command: ${cmd.name()}`);
         console.log(`   ${helper.subcommandTerm(cmd)} ${helper.subcommandDescription(cmd)}`);
 
         console.log('Options:');
         const options = helper.visibleOptions(cmd);
-        options.forEach(option => {
+        options.forEach((option) => {
             console.log(`  ${helper.optionTerm(option)} ${helper.optionDescription(option)}`);
         });
         console.log();

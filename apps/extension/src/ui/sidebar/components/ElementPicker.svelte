@@ -41,10 +41,13 @@
 
     onMount(() => {
         pickerId = crypto.randomUUID();
-        unregisterListener = registerElementPickerListener(pickerId, ({ selector, foundElements: count }) => {
-            cssSelector = selector;
-            foundElements = count;
-        });
+        unregisterListener = registerElementPickerListener(
+            pickerId,
+            ({ selector, foundElements: count }) => {
+                cssSelector = selector;
+                foundElements = count;
+            },
+        );
     });
 
     onDestroy(() => {
@@ -190,7 +193,7 @@
                     <Toggle
                         onclick={handleHighlight}
                         variant="outline"
-                        disabled={cssSelector == null || cssSelector === ""}
+                        disabled={cssSelector == null || cssSelector === ''}
                         class="data-[state=on]:bg-transparent data-[state=on]:*:[svg]:fill-yellow-500 data-[state=on]:*:[svg]:stroke-yellow-500"
                     >
                         <Highlighter color="#fff" />

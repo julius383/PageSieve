@@ -172,10 +172,7 @@ export default defineContentScript({
                 text = document.body.innerText.replace(/\s+/g, ' ').trim();
             }
 
-            const buffer = await crypto.subtle.digest(
-                'SHA-256',
-                new TextEncoder().encode(text),
-            );
+            const buffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
 
             const hash = [...new Uint8Array(buffer)]
                 .map((b) => b.toString(16).padStart(2, '0'))

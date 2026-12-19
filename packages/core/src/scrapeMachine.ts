@@ -42,11 +42,11 @@ export type ComputePageHashActorOutput = {
 export type WaitForSelectorInput = {
     selector: string;
     timeout: number;
-}
+};
 
 export type WaitForSelectorOutput = {
     succeeded: boolean;
-}
+};
 
 export type StartNavigateActorInput = {
     config: ScrapeConfig;
@@ -211,7 +211,7 @@ export const createScrapeMachine = (driver: ScrapeActorDriver) =>
                             target: '#scraper.errored',
                             actions: 'setError',
                         },
-                    ]
+                    ],
                 },
                 initial: 'extracting',
                 states: {
@@ -273,7 +273,8 @@ export const createScrapeMachine = (driver: ScrapeActorDriver) =>
                                         target: 'navigateStart',
                                     },
                                     {
-                                        guard: ({ context }) => context.config.pagination.mode === 'links',
+                                        guard: ({ context }) =>
+                                            context.config.pagination.mode === 'links',
                                         target: 'links',
                                     },
                                     {
@@ -282,7 +283,8 @@ export const createScrapeMachine = (driver: ScrapeActorDriver) =>
                                         target: 'template',
                                     },
                                     {
-                                        guard: ({ context }) => context.config.pagination.mode === 'next',
+                                        guard: ({ context }) =>
+                                            context.config.pagination.mode === 'next',
                                         target: 'next',
                                     },
                                 ],
@@ -324,21 +326,37 @@ export const createScrapeMachine = (driver: ScrapeActorDriver) =>
                                         {
                                             guard: ({ context }) => context.isTesting,
                                             target: '#scraper.completed',
-                                            actions: ['incrementPage', 'updateURL', 'resetRetries', 'clearError'],
+                                            actions: [
+                                                'incrementPage',
+                                                'updateURL',
+                                                'resetRetries',
+                                                'clearError',
+                                            ],
                                         },
                                         {
                                             guard: ({ event }) =>
-                                                event.output.status === PaginationStateStatus.Complete,
+                                                event.output.status ===
+                                                PaginationStateStatus.Complete,
                                             target: '#scraper.completed',
                                         },
                                         {
                                             guard: 'hasWaitForSelector',
                                             target: '#scraper.running.waitingFor',
-                                            actions: ['incrementPage', 'updateURL', 'resetRetries', 'clearError'],
+                                            actions: [
+                                                'incrementPage',
+                                                'updateURL',
+                                                'resetRetries',
+                                                'clearError',
+                                            ],
                                         },
                                         {
                                             target: '#scraper.running.extracting',
-                                            actions: ['incrementPage', 'updateURL', 'resetRetries', 'clearError'],
+                                            actions: [
+                                                'incrementPage',
+                                                'updateURL',
+                                                'resetRetries',
+                                                'clearError',
+                                            ],
                                         },
                                     ],
                                 },
@@ -355,16 +373,31 @@ export const createScrapeMachine = (driver: ScrapeActorDriver) =>
                                         {
                                             guard: ({ context }) => context.isTesting,
                                             target: '#scraper.completed',
-                                            actions: ['incrementPage', 'updateURL', 'resetRetries', 'clearError'],
+                                            actions: [
+                                                'incrementPage',
+                                                'updateURL',
+                                                'resetRetries',
+                                                'clearError',
+                                            ],
                                         },
                                         {
                                             guard: 'hasWaitForSelector',
                                             target: '#scraper.running.waitingFor',
-                                            actions: ['incrementPage', 'updateURL', 'resetRetries', 'clearError'],
+                                            actions: [
+                                                'incrementPage',
+                                                'updateURL',
+                                                'resetRetries',
+                                                'clearError',
+                                            ],
                                         },
                                         {
                                             target: '#scraper.running.extracting',
-                                            actions: ['incrementPage', 'updateURL', 'resetRetries', 'clearError'],
+                                            actions: [
+                                                'incrementPage',
+                                                'updateURL',
+                                                'resetRetries',
+                                                'clearError',
+                                            ],
                                         },
                                     ],
                                 },
@@ -406,18 +439,32 @@ export const createScrapeMachine = (driver: ScrapeActorDriver) =>
                                                         event.output.type === 'navigation' &&
                                                         context.isTesting,
                                                     target: '#scraper.completed',
-                                                    actions: ['incrementPage', 'updateURL', 'resetRetries', 'clearError'],
+                                                    actions: [
+                                                        'incrementPage',
+                                                        'updateURL',
+                                                        'resetRetries',
+                                                        'clearError',
+                                                    ],
                                                 },
                                                 {
                                                     guard: 'hasWaitForSelector',
                                                     target: '#scraper.running.waitingFor',
-                                                    actions: ['incrementPage', 'resetRetries', 'clearError'],
+                                                    actions: [
+                                                        'incrementPage',
+                                                        'resetRetries',
+                                                        'clearError',
+                                                    ],
                                                 },
                                                 {
                                                     guard: ({ event }) =>
                                                         event.output.type === 'navigation',
                                                     target: '#scraper.running.extracting',
-                                                    actions: ['incrementPage', 'updateURL', 'resetRetries', 'clearError'],
+                                                    actions: [
+                                                        'incrementPage',
+                                                        'updateURL',
+                                                        'resetRetries',
+                                                        'clearError',
+                                                    ],
                                                 },
                                                 { target: 'hashingAfter' },
                                             ],
@@ -435,7 +482,7 @@ export const createScrapeMachine = (driver: ScrapeActorDriver) =>
                                                     target: '#scraper.errored',
                                                     actions: 'setError',
                                                 },
-                                            ]
+                                            ],
                                         },
                                     },
                                     hashingAfter: {
@@ -459,16 +506,28 @@ export const createScrapeMachine = (driver: ScrapeActorDriver) =>
                                                 {
                                                     guard: ({ context }) => context.isTesting,
                                                     target: '#scraper.completed',
-                                                    actions: ['incrementPage', 'resetRetries', 'clearError'],
+                                                    actions: [
+                                                        'incrementPage',
+                                                        'resetRetries',
+                                                        'clearError',
+                                                    ],
                                                 },
                                                 {
                                                     guard: 'hasWaitForSelector',
                                                     target: '#scraper.running.waitingFor',
-                                                    actions: ['incrementPage', 'resetRetries', 'clearError'],
+                                                    actions: [
+                                                        'incrementPage',
+                                                        'resetRetries',
+                                                        'clearError',
+                                                    ],
                                                 },
                                                 {
                                                     target: '#scraper.running.extracting',
-                                                    actions: ['incrementPage', 'resetRetries', 'clearError'],
+                                                    actions: [
+                                                        'incrementPage',
+                                                        'resetRetries',
+                                                        'clearError',
+                                                    ],
                                                 },
                                             ],
                                         },

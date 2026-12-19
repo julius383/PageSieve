@@ -36,10 +36,10 @@ export function createPlaywrightDriver(page: Page): ScrapeActorDriver {
         waitForSelector: fromPromise(async ({ input }) => {
             const { selector, timeout } = input;
             const loc = await playwrightEngine.querySelector(page, selector);
-            if (loc != null){
+            if (loc != null) {
                 try {
-                    await loc.waitFor({state: "visible", timeout,})
-                    return { succeeded: true }
+                    await loc.waitFor({ state: 'visible', timeout });
+                    return { succeeded: true };
                 } catch {
                     throw new Error(`Timed out waiting for "${selector}"`);
                 }

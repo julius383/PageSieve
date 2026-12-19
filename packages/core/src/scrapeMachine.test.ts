@@ -2,7 +2,7 @@ import { describe, it, expect } from 'bun:test';
 import { createActor, fromPromise } from 'xstate';
 import { createScrapeMachine } from './scrapeMachine';
 import type {
-    ScrapeActorDriver ,
+    ScrapeActorDriver,
     ExtractDataActorOutput,
     ExtractDataActorInput,
     ComputePageHashActorInput,
@@ -34,7 +34,16 @@ function createMockConfig(overrides?: Partial<ScrapeConfig>): ScrapeConfig {
                 id: 'group-1',
                 name: 'Items',
                 container: '.item',
-                fields: [{ id: 'f_jbe59E', extract: 'text', required: false, name: 'title', selector: 'h1', type: 'single' }],
+                fields: [
+                    {
+                        id: 'f_jbe59E',
+                        extract: 'text',
+                        required: false,
+                        name: 'title',
+                        selector: 'h1',
+                        type: 'single',
+                    },
+                ],
             },
         ],
         pagination: { mode: 'none' },
@@ -53,12 +62,12 @@ function createMockConfig(overrides?: Partial<ScrapeConfig>): ScrapeConfig {
 
 function createMockDriver(overrides?: Partial<ScrapeActorDriver>): ScrapeActorDriver {
     return {
-        waitForSelector: fromPromise<WaitForSelectorOutput, WaitForSelectorInput>(
-            async () => ({ succeeded: true }),
-        ),
-        extractData: fromPromise<ExtractDataActorOutput, ExtractDataActorInput>(
-            async () => [{ id: 'group-1', results: [{ title: 'Item 1' }] }],
-        ),
+        waitForSelector: fromPromise<WaitForSelectorOutput, WaitForSelectorInput>(async () => ({
+            succeeded: true,
+        })),
+        extractData: fromPromise<ExtractDataActorOutput, ExtractDataActorInput>(async () => [
+            { id: 'group-1', results: [{ title: 'Item 1' }] },
+        ]),
         computePageHash: fromPromise<ComputePageHashActorOutput, ComputePageHashActorInput>(
             async () => ({ pageHash: 'hash-abc' }),
         ),
@@ -68,25 +77,19 @@ function createMockDriver(overrides?: Partial<ScrapeActorDriver>): ScrapeActorDr
                 url: input.config.url,
             }),
         ),
-        navigateLinks: fromPromise<NavigateActorOutput, NavigateActorInput>(
-            async () => ({
-                status: PaginationStateStatus.Complete,
-                url: 'https://example.com/page/2',
-            }),
-        ),
-        navigateTemplate: fromPromise<NavigateActorOutput, NavigateActorInput>(
-            async () => ({
-                status: PaginationStateStatus.Complete,
-                url: 'https://example.com?page=2',
-            }),
-        ),
-        navigateNext: fromPromise<NavigateNextActorOutput, NavigateActorInput>(
-            async () => ({
-                type: 'navigation',
-                status: PaginationStateStatus.InProgress,
-                url: 'https://example.com/next',
-            }),
-        ),
+        navigateLinks: fromPromise<NavigateActorOutput, NavigateActorInput>(async () => ({
+            status: PaginationStateStatus.Complete,
+            url: 'https://example.com/page/2',
+        })),
+        navigateTemplate: fromPromise<NavigateActorOutput, NavigateActorInput>(async () => ({
+            status: PaginationStateStatus.Complete,
+            url: 'https://example.com?page=2',
+        })),
+        navigateNext: fromPromise<NavigateNextActorOutput, NavigateActorInput>(async () => ({
+            type: 'navigation',
+            status: PaginationStateStatus.InProgress,
+            url: 'https://example.com/next',
+        })),
         ...overrides,
     };
 }
@@ -122,7 +125,7 @@ describe('scrapeMachine tests', () => {
         const driver = createMockDriver({
             navigate: fromPromise<StartNavigateActorOutput, StartNavigateActorInput>(async () => ({
                 status: PaginationStateStatus.InProgress,
-                url: "https://example.com",
+                url: 'https://example.com',
             })),
         });
         const machine = createScrapeMachine(driver);
@@ -130,7 +133,6 @@ describe('scrapeMachine tests', () => {
         const actor = createActor(machine, {
             input: { config, startURL: undefined },
         });
-
 
         const statesVisited: VisitedStates = [];
         actor.subscribe((s) => {
@@ -148,16 +150,25 @@ describe('scrapeMachine tests', () => {
         });
 
         const snapshot = actor.getSnapshot();
-        expect(statesVisited).toContainEqual(expect.objectContaining({running: {navigating: "navigateStart"}}));
+        expect(statesVisited).toContainEqual(
+            expect.objectContaining({ running: { navigating: 'navigateStart' } }),
+        );
         expect(snapshot.value).toBe('completed');
-        expect(snapshot.context.currentURL).toBe("https://example.com");
-
-    })
+        expect(snapshot.context.currentURL).toBe('https://example.com');
+    });
 
     it('retries extracting using history when extractData fails once', async () => {
         let attempts = 0;
         const config = createMockConfig({
-            options: { scrollToBottom: false, pageDelayMs: 0, maxRetries: 2, timeoutMs: 1000, waitforNetworkIdle: false, runJavaScript: false, appendData: true },
+            options: {
+                scrollToBottom: false,
+                pageDelayMs: 0,
+                maxRetries: 2,
+                timeoutMs: 1000,
+                waitforNetworkIdle: false,
+                runJavaScript: false,
+                appendData: true,
+            },
         });
 
         const driver = createMockDriver({
@@ -199,7 +210,9 @@ describe('scrapeMachine tests', () => {
         expect(attempts).toBe(2);
         expect(statesVisited).toContain('retrying');
         expect(actor.getSnapshot().value).toBe('completed');
-        expect(actor.getSnapshot().context.results[0].results).toEqual([{ title: 'Recovered Item' }]);
+        expect(actor.getSnapshot().context.results[0].results).toEqual([
+            { title: 'Recovered Item' },
+        ]);
     });
 
     it('retries waitingFor using history without skipping to extracting', async () => {

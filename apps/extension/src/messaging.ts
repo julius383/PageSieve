@@ -36,11 +36,10 @@ export interface ProtocolMap {
     };
     inspectorActivate(data: { pickerId: string; container?: string }): { isActive: boolean };
     inspectorDeactivate(): { isActive: boolean };
-    inspectorHighlight(data: {
-        pickerId: string;
-        selector: string;
-        container?: string;
-    }): { isActive: boolean; foundElements: number };
+    inspectorHighlight(data: { pickerId: string; selector: string; container?: string }): {
+        isActive: boolean;
+        foundElements: number;
+    };
     inspectorAccept(): { computedSelector: string | null };
     computePageHash(data: { selectors: SelectorGroup[] }): { pageHash: string };
     clickAndWaitForStable(data: {

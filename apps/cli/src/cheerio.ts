@@ -17,13 +17,11 @@ type PaginationResult = { status: PaginationStateStatus; msg: string };
 export async function run(options: RunOptions) {
     const scrapeConfig = options.config;
 
-
     let cfetch = async (url: string, args: FetchOptions = {}) => {
         return await ofetch(url, args);
     };
 
     if (options.proxy !== undefined) {
-
         console.log(`using proxy ${options.proxy}`);
         const proxyAgent = new ProxyAgent({
             uri: options.proxy,

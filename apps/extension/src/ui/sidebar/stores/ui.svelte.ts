@@ -127,9 +127,7 @@ onMessage('updateScrapeStatus', async ({ data }) => {
         extractedData.data = [...results];
     }
     const progress =
-        progressIndex != null && progressMax != null
-            ? { progressIndex, progressMax }
-            : undefined;
+        progressIndex != null && progressMax != null ? { progressIndex, progressMax } : undefined;
     setStatus(status, message, progress);
     if (status == 'completed') {
         // cleanup succeeded snapshot

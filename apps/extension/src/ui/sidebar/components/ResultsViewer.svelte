@@ -326,7 +326,7 @@
                     expandLevel={extractedData.data.length > 1 ? 4 : 2}
                     theme="dark"
                     borderless={true}
-                    --inspect-font-size='14px'
+                    --inspect-font-size="14px"
                 />
             </div>
         </Tabs.Content>
