@@ -10,6 +10,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [extension-v3.0.0] 2026-12-19
+
+### Added 
+
+- Add support for Chrome based browsers
+- Add shadcn scrollable component for more consistent look across browsers
+
+### Changed
+
+- Switch to a different viewer for JSON values for results and saved configs.
+- Change browser messaging to typed interface for build time error checking.
+- Change to WXT framework for easier maintenance.
+
 ## [extension-v2.8.0] 2026-10-26
 
 ### Added 

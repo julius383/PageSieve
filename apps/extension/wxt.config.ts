@@ -22,7 +22,7 @@ export default defineConfig({
     }),
     manifest: ({ browser }) => ({
         name: 'PageSieve',
-        version: '2.8.0',
+        version: '3.0.0',
         description:
             'PageSieve is a browser extension that assists with the extraction of structured data from any webpage you visit. Define field names, CSS selectors and pagination strategy through a sidebar and extract and export data in a variety of formats.',
         permissions: [
