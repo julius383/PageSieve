@@ -160,7 +160,7 @@
 
         <DropdownMenu.Root>
             <DropdownMenu.Trigger>
-                <Button size="icon" class="ml-2">
+                <Button aria-label="Sort configs" size="icon" class="ml-2">
                     <ArrowDownWideNarrow />
                 </Button>
             </DropdownMenu.Trigger>
@@ -230,6 +230,7 @@
                                         <Tooltip.Root>
                                             <Tooltip.Trigger>
                                                 <Button
+                                                    aria-label="Edit config name"
                                                     onclick={() => startEditing(item)}
                                                     variant="outline"
                                                     size="icon"
@@ -243,6 +244,7 @@
                                         </Tooltip.Root>
 
                                         <Button
+                                            aria-label="Delete config"
                                             onclick={() => handleDelete(item.id)}
                                             variant="destructive"
                                             size="icon"
@@ -277,6 +279,7 @@
                                             expandLevel={2}
                                             theme="dark"
                                             borderless={true}
+                                            --inspect-font="var(--font-mono)"
                                             --inspect-font-size="14px"
                                         />
                                     </div>

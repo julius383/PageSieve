@@ -37,7 +37,7 @@
 </script>
 
 <ScrollArea type="auto" class="h-full">
-    <div class="pr-2 pb-4">
+    <div class="pr-2 pb-4" data-testid="config-panel-component">
         <div class="space-y-4 text-white">
             <Field.Field id="main-url" class="gap-3">
                 <Field.Label for="url">URL</Field.Label>
@@ -50,6 +50,7 @@
                         oninput={(e) => updateKey('url', e.currentTarget.value)}
                     />
                     <Button
+                        aria-label="Open config url"
                         size="icon"
                         variant="ghost"
                         onclick={() => window.open(scrapeConfig.url, '_blank')}
@@ -57,6 +58,7 @@
                         <ExternalLink class="h-4 w-4" />
                     </Button>
                     <Button
+                        aria-label="Copy config url to clipboard"
                         size="icon"
                         variant="ghost"
                         onclick={() => copyToClipboard(scrapeConfig.url, 'url')}
@@ -78,6 +80,7 @@
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-sm font-mono break-all">{scrapeConfig.id}</span>
                             <Button
+                                aria-label="Copy config id"
                                 size="icon"
                                 variant="ghost"
                                 onclick={() => copyToClipboard(scrapeConfig.id, 'id')}

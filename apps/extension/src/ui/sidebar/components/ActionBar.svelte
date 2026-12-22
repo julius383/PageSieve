@@ -81,6 +81,7 @@
             <Tooltip.Trigger>
                 {#if runningStates.includes(extensionStatus.status)}
                     <Button
+                        aria-label="Stop config"
                         size="icon"
                         onclick={stopRun}
                         class="bg-red-500 text-white font-bold hover:bg-red-600"
@@ -89,6 +90,7 @@
                     </Button>
                 {:else}
                     <Button
+                        aria-label="Run config"
                         size="icon"
                         onclick={() => runConfig()}
                         class="bg-green-500 text-white font-bold hover:bg-green-600"
@@ -111,6 +113,7 @@
         <Tooltip.Root>
             <Tooltip.Trigger>
                 <Button
+                    aria-label="Save config"
                     size="icon"
                     variant="ghost"
                     onclick={handleSave}
@@ -133,6 +136,7 @@
                         onchange={importConfig}
                     />
                     <Button
+                        aria-label="Import config"
                         size="icon"
                         variant="ghost"
                         onclick={triggerLoad}
@@ -148,6 +152,7 @@
         <Tooltip.Root>
             <Tooltip.Trigger>
                 <Button
+                    aria-label="Export config"
                     size="icon"
                     variant="ghost"
                     onclick={() => exportConfig()}
@@ -165,6 +170,7 @@
             <Tooltip.Root>
                 <Tooltip.Trigger>
                     <Button
+                        aria-label="Get help"
                         size="icon"
                         variant="ghost"
                         onclick={() => true}
@@ -236,6 +242,7 @@
             <Tooltip.Root>
                 <Tooltip.Trigger>
                     <Button
+                        aria-label="See more"
                         size="icon"
                         variant="ghost"
                         onclick={() => true}

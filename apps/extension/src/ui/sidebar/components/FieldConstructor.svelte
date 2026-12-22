@@ -89,7 +89,7 @@
 
 {#if scrapeConfig.selectors !== undefined}
     <ScrollArea class="h-full">
-        <section id="field-constructor" class="pt-0.5 pr-2">
+        <section id="field-constructor" class="pt-0.5 pr-2" data-testid="field-constructor">
             <Accordion.Root type="multiple" bind:value={openGroups}>
                 {#each scrapeConfig.selectors as group (group.id)}
                     <div class="border rounded-lg overflow-hidden mb-4">
@@ -114,6 +114,7 @@
                                     <Tooltip.Root>
                                         <Tooltip.Trigger>
                                             <Button
+                                                aria-label="Toggle group collapse"
                                                 size="icon"
                                                 variant="ghost"
                                                 class="size-6 p-0 hover:bg-white/10 shrink-0"
@@ -171,6 +172,7 @@
                                         <Tooltip.Root>
                                             <Tooltip.Trigger>
                                                 <Button
+                                                    aria-label="Edit group name"
                                                     size="icon"
                                                     variant="ghost"
                                                     class="size-6 p-0 hover:text-foreground hover:bg-white/10"
@@ -185,6 +187,7 @@
                                         <Tooltip.Root>
                                             <Tooltip.Trigger>
                                                 <Button
+                                                    aria-label="Delete group"
                                                     size="icon"
                                                     variant="ghost"
                                                     class="size-6 p-0 hover:text-destructive hover:bg-destructive/10"
@@ -225,12 +228,12 @@
                                 </div>
                                 <ButtonGroup.Root class="mt-2 w-full">
                                     <ButtonGroup.Root class="grow">
-                                        <Button onclick={() => addField(group.id)} class="grow">
+                                        <Button aria-label="Add field" onclick={() => addField(group.id)} class="grow">
                                             <Box /> Add Field
                                         </Button>
                                     </ButtonGroup.Root>
                                     <ButtonGroup.Root class="grow">
-                                        <Button onclick={addGroup} class="grow">
+                                        <Button aria-label="Add group" onclick={addGroup} class="grow">
                                             <Blocks /> Add Group
                                         </Button>
                                     </ButtonGroup.Root>

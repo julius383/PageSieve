@@ -110,7 +110,7 @@
     }
 </script>
 
-<div class="h-full flex flex-col min-h-0">
+<div class="h-full flex flex-col min-h-0" data-testid="results-viewer">
     <div class="space-y-4 shrink-0">
         <hr />
         <h2 class="text-2xl font-bold">
@@ -131,6 +131,7 @@
                         <Tooltip.Root>
                             <Tooltip.Trigger>
                                 <Button
+                                    aria-label="Download results"
                                     variant="secondary"
                                     size="sm"
                                     class="hover:text-gray-400 hover:bg-white/10"
@@ -183,6 +184,7 @@
                         <Tooltip.Root>
                             <Tooltip.Trigger>
                                 <Button
+                                    aria-label="Copy results to clipboard"
                                     variant="secondary"
                                     size="sm"
                                     class="hover:text-gray-400 hover:bg-white/10"
@@ -237,7 +239,7 @@
                 {#if !openInNewTab}
                     <Tooltip.Root>
                         <Tooltip.Trigger>
-                            <Button size="sm" variant="secondary" onclick={showInNewTab}>
+                            <Button aria-label="Show results in new tab" size="sm" variant="secondary" onclick={showInNewTab}>
                                 <ExternalLink
                                     strokeWidth={2.5}
                                     class="hover:text-gray-400 hover:bg-white/10"
@@ -250,6 +252,7 @@
                     <Tooltip.Root>
                         <Tooltip.Trigger>
                             <Button
+                                aria-label="Clear results"
                                 size="icon"
                                 variant="destructive"
                                 onclick={handleResetData}
@@ -287,6 +290,7 @@
                                 >
                                     <div class="flex items-center gap-1.5">
                                         <Button
+                                            aria-label="Toggle group results collapse"
                                             size="icon"
                                             variant="ghost"
                                             class="size-6 p-0 hover:bg-white/10"
@@ -326,6 +330,7 @@
                     expandLevel={extractedData.data.length > 1 ? 4 : 2}
                     theme="dark"
                     borderless={true}
+                    --inspect-font="var(--font-mono)"
                     --inspect-font-size="14px"
                 />
             </div>

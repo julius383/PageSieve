@@ -55,7 +55,7 @@
                 <Tooltip.Root>
                     <Tooltip.Trigger>
                         <Button
-                            aria-label="Copy element"
+                            aria-label="Duplicate field"
                             size="sm"
                             variant="outline"
                             onclick={() => duplicateField(id)}
@@ -71,6 +71,7 @@
                 <Tooltip.Root>
                     <Tooltip.Trigger>
                         <Button
+                            aria-label="Delete field"
                             onclick={() => handleDelete(id)}
                             variant="destructive"
                             size="icon"
@@ -179,7 +180,7 @@
     {#if type == 'multiple'}
         <div transition:fade={{ duration: 300 }}>
             {#if !fields}
-                <Button onclick={() => createFields(id)} class="mt-4 w-full">
+                <Button aria-label="Create sub-field" onclick={() => createFields(id)} class="mt-4 w-full">
                     <CirclePile /> Create sub fields
                 </Button>
             {:else}
@@ -203,6 +204,7 @@
                         <Tooltip.Root>
                             <Tooltip.Trigger>
                                 <Button
+                                    aria-label="Delete sub-field"
                                     onclick={() => removeField(subfield.id)}
                                     variant="destructive"
                                     size="icon"
@@ -218,7 +220,7 @@
                         </Tooltip.Root>
                     </div>
                 {/each}
-                <Button onclick={() => addField(id)} class="mt-4 w-full">
+                <Button aria-label="Add sub-field" onclick={() => addField(id)} class="mt-4 w-full">
                     <CirclePile /> Add sub field
                 </Button>
             {/if}

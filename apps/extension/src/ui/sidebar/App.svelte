@@ -66,10 +66,12 @@
                         })
                         .catch(() => {});
                 } else {
-                    await browser.scripting.executeScript({
-                        target: { tabId: tab.id },
-                        files: ['/content-scripts/content.js'],
-                    });
+                    await browser.scripting
+                        .executeScript({
+                            target: { tabId: tab.id },
+                            files: ['/content-scripts/content.js'],
+                        })
+                        .catch(() => {});
                 }
             }
         }
@@ -116,6 +118,7 @@
             <div class="flex items-center gap-1 min-w-0 shrink">
                 <StatusIndicator />
                 <Button
+                    aria-label="Show logs"
                     variant="ghost"
                     size="icon"
                     class="shrink-0"
@@ -145,9 +148,9 @@
         </Accordion.Root>
         <TabsRoot value="selectorDefs" class="flex-1 min-h-0 flex flex-col">
             <TabsList class="grid w-full grid-cols-3">
-                <TabsTrigger value="selectorDefs">Selectors</TabsTrigger>
-                <TabsTrigger value="properties">Config</TabsTrigger>
-                <TabsTrigger value="saved-configs">Library</TabsTrigger>
+                <TabsTrigger data-testid="selectors-tab" value="selectorDefs">Selectors</TabsTrigger>
+                <TabsTrigger data-testid="properties-tab" value="properties">Config</TabsTrigger>
+                <TabsTrigger data-testid="library-tab" value="saved-configs">Library</TabsTrigger>
             </TabsList>
             <TabsContent value="selectorDefs" class="pt-4 flex-1 flex flex-col">
                 <Resizable.PaneGroup direction="vertical" class="flex-1 overflow-auto">
