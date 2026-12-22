@@ -58,6 +58,8 @@
         "@dnd-kit-svelte/svelte": "^0.1.6",
         "@dnd-kit/abstract": "^0.5.1",
         "@dnd-kit/helpers": "^0.5.1",
+        "@fontsource/ibm-plex-mono": "^5.3.2",
+        "@fontsource/ibm-plex-sans": "^5.3.1",
         "@json2csv/plainjs": "catalog:",
         "@logtape/logtape": "catalog:",
         "@lucide/svelte": "^1.59.0",
@@ -196,6 +198,10 @@
     "@floating-ui/dom": ["@floating-ui/dom@1.2.8", "", { "dependencies": { "@floating-ui/core": "^1.2.6" } }, "sha512-XLwhYV90MxiHDq6S0rzFZj00fnDM+A1R9jhSioZoMsa7G0Q0i+Q4x40ajR8FHSdYDE1bgjG45mIWe6jtv9UPmg=="],
 
     "@floating-ui/utils": ["@floating-ui/utils@0.2.13", "", {}, "sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg=="],
+
+    "@fontsource/ibm-plex-mono": ["@fontsource/ibm-plex-mono@5.3.2", "", {}, "sha512-FTiS2Eikv25AeMo5qslJhEAV4VWzREQE37VzgXCd3ekccNCGaegEhJdj+rPTvAIxNbshImF1GzOcLFQR9d6T/w=="],
+
+    "@fontsource/ibm-plex-sans": ["@fontsource/ibm-plex-sans@5.3.1", "", {}, "sha512-hoPG0UApEs3Ih291ylTaf0nRsX8XJOC6xixDJrjyycEUtsNaEG7u4d2YSljBtxfeMtyBJYITGZXq2ssa1J4nQA=="],
 
     "@humanfs/core": ["@humanfs/core@0.19.2", "", { "dependencies": { "@humanfs/types": "^0.15.0" } }, "sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA=="],
 

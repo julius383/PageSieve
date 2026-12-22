@@ -1,3 +1,4 @@
+import '@/ui/fonts';
 import '../app.css';
 import App from '@/ui/fullpage/App.svelte';
 import { mount } from 'svelte';

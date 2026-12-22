@@ -68,7 +68,7 @@
                         </p>
                         {#if Object.keys(log.properties).length > (log.properties.status ? 1 : 0)}
                             <div class="mt-1 opacity-70 text-[10px]">
-                                <pre class="whitespace-pre-wrap">{JSON.stringify(
+                                <pre class="whitespace-pre-wrap font-mono">{JSON.stringify(
                                         Object.fromEntries(
                                             Object.entries(log.properties).filter(
                                                 ([k]) => k !== 'status',
