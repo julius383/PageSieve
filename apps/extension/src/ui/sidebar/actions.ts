@@ -19,45 +19,85 @@ import { promptConflict } from '@/ui/sidebar/services/conflict.svelte';
 import { type ExtractedGroup, PaginationStateStatus } from '@pagesieve/core/types';
 import { sendMessage } from '@/messaging';
 
+const PING_TIMEOUT_MS = 3000;
+const CONTENT_SCRIPT_NOT_CONNECTED_MSG =
+    'Content script is not connected in the current tab. Reload the page and try again.';
+
+/**
+ * Validates that an active tab exists and its content script responds to a ping.
+ * Sets an errored status and returns null if the content script is not connected.
+ */
+export async function requireConnectedTab(
+    existingTab?: browser.tabs.Tab,
+): Promise<(browser.tabs.Tab & { id: number }) | null> {
+    const tab =
+        existingTab ?? (await browser.tabs.query({ active: true, currentWindow: true }))[0];
+    if (!tab?.id) {
+        setStatus('errored', 'Failed to find active tab');
+        return null;
+    }
+
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    try {
+        const res = await Promise.race([
+            sendMessage('ping', undefined, tab.id),
+            new Promise<never>((_, reject) => {
+                timeoutId = setTimeout(
+                    () => reject(new Error('Content script ping timed out')),
+                    PING_TIMEOUT_MS,
+                );
+            }),
+        ]);
+
+        if (!res?.connected) {
+            setStatus('errored', CONTENT_SCRIPT_NOT_CONNECTED_MSG);
+            return null;
+        }
+        return tab as browser.tabs.Tab & { id: number };
+    } catch {
+        setStatus('errored', CONTENT_SCRIPT_NOT_CONNECTED_MSG);
+        return null;
+    } finally {
+        if (timeoutId !== undefined) clearTimeout(timeoutId);
+    }
+}
+
 /**
  * Extracts data from current tab using defined selector. Returns via
  * browser sendMessage
  */
 export async function extractData(selectors: SelectorGroup[]): Promise<void> {
     try {
-        const tabs = await browser.tabs.query({ active: true, currentWindow: true });
-        if (tabs[0]?.id) {
-            setStatus('extracting', `Extracting data from ${tabs[0].url}`);
-            const response = await sendMessage(
-                'extractData',
-                {
-                    selectors: JSON.parse(JSON.stringify(selectors)),
-                },
-                tabs[0].id,
-            );
+        const tab = await requireConnectedTab();
+        if (!tab) return;
 
-            if (response && response.result) {
-                if (scrapeConfig.options.appendData) {
-                    response.result.forEach((newGroup: ExtractedGroup) => {
-                        const existingGroup = extractedData.data.find((d) => d.id === newGroup.id);
-                        if (existingGroup) {
-                            existingGroup.results = existingGroup.results.concat(newGroup.results);
-                        } else {
-                            extractedData.data.push(newGroup);
-                        }
-                    });
-                    // re-assign to trigger reactivity
-                    extractedData.data = [...extractedData.data];
-                } else {
-                    extractedData.data = [...response.result];
-                }
-                return;
+        setStatus('extracting', `Extracting data from ${tab.url}`);
+        const response = await sendMessage(
+            'extractData',
+            {
+                selectors: JSON.parse(JSON.stringify(selectors)),
+            },
+            tab.id,
+        );
+
+        if (response && response.result) {
+            if (scrapeConfig.options.appendData) {
+                response.result.forEach((newGroup: ExtractedGroup) => {
+                    const existingGroup = extractedData.data.find((d) => d.id === newGroup.id);
+                    if (existingGroup) {
+                        existingGroup.results = existingGroup.results.concat(newGroup.results);
+                    } else {
+                        extractedData.data.push(newGroup);
+                    }
+                });
+                // re-assign to trigger reactivity
+                extractedData.data = [...extractedData.data];
             } else {
-                setStatus('errored', response.error);
-                return;
+                extractedData.data = [...response.result];
             }
+            return;
         } else {
-            setStatus('errored', 'Failed to find active tab');
+            setStatus('errored', response.error);
             return;
         }
     } catch (error) {
@@ -201,6 +241,26 @@ export function loadConfig(config: ScrapeConfig) {
  * Navigate to next page based on defined pagination config
  */
 export async function navigateTo(config: ScrapeConfig) {
+    // TODO: validate nav inputs before running
+    const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+    if (!tab?.id) {
+        setStatus('errored', 'Failed to find active tab');
+        return;
+    }
+
+    const urlPatternNoMatch = !matchURLPattern(config.urlPattern, tab.url);
+
+    let currentURL: string | undefined = tab.url;
+    if (normalizeUrl(tab.url as string) !== normalizeUrl(config.url) && urlPatternNoMatch) {
+        currentURL = undefined;
+    }
+
+    if (currentURL !== undefined || config.pagination.mode === 'next') {
+        if (!(await requireConnectedTab(tab))) {
+            return;
+        }
+    }
+
     return await runWithStatusAsync(
         {
             status: 'navigating',
@@ -208,18 +268,6 @@ export async function navigateTo(config: ScrapeConfig) {
             timestamp: new SvelteDate().toISOString(),
         },
         async () => {
-            // TODO: validate nav inputs before running
-            const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-            if (!tab?.id) {
-                setStatus('errored', 'Failed to find active tab');
-                return;
-            }
-            const urlPatternNoMatch = !matchURLPattern(config.urlPattern, tab.url);
-
-            let currentURL: string | undefined = tab.url;
-            if (normalizeUrl(tab.url as string) !== normalizeUrl(config.url) && urlPatternNoMatch) {
-                currentURL = undefined;
-            }
             const navRes = await sendMessage('testNavigate', {
                 config: config,
                 tabUrl: currentURL,
@@ -274,6 +322,9 @@ export async function runConfig() {
             setStatus('errored', 'Extraction not possible in current tab. Unable to get URL');
             return;
         }
+        if (!(await requireConnectedTab(tab))) {
+            return;
+        }
         scrapeConfig.url = tab.url;
         scrapeConfig.id = await generateConfigId(scrapeConfig.url || '', config.selectors);
 
@@ -289,6 +340,9 @@ export async function runConfig() {
         if (normalizeUrl(tab.url as string) !== normalizeUrl(config.url) && urlPatternNoMatch) {
             // TODO: open in new tab configurable in settings
             currentURL = undefined;
+        }
+        if (currentURL !== undefined && !(await requireConnectedTab(tab))) {
+            return;
         }
         scrapeConfig.id = await generateConfigId(scrapeConfig.url || '', config.selectors);
 

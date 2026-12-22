@@ -10,6 +10,7 @@
     import * as Tooltip from '$lib/components/ui/tooltip/index.js';
 
     import { setStatus, registerElementPickerListener } from '@/ui/sidebar/stores/ui.svelte';
+    import { requireConnectedTab } from '@/ui/sidebar/actions';
     import { sendMessage } from '@/messaging';
     import { isValidSelector } from '@pagesieve/core/util';
 
@@ -55,11 +56,50 @@
     });
 
     async function handleInspect() {
-        const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-        if (tab?.id) {
+        const tab = await requireConnectedTab();
+        if (!tab) return;
+
+        const response = await sendMessage(
+            'inspectorActivate',
+            {
+                pickerId: pickerId,
+                container: container,
+            },
+            tab.id,
+        );
+        if (response.isActive) {
+            pickingElement = true;
+            previousSelector = cssSelector;
+            setStatus('inspecting', 'click html element to get CSS selector');
+        }
+    }
+
+    async function handleHighlight() {
+        const tab = await requireConnectedTab();
+        if (!tab) {
+            if (highlightingElement) {
+                pickingElement = false;
+                foundElements = 0;
+                highlightingElement = false;
+            }
+            return;
+        }
+
+        if (highlightingElement) {
+            const response = await sendMessage('inspectorDeactivate', undefined, tab.id);
+
+            if (!response.isActive) {
+                pickingElement = false;
+                foundElements = 0;
+                highlightingElement = false;
+                setStatus('idle', 'Ready');
+            }
+            return;
+        } else {
             const response = await sendMessage(
-                'inspectorActivate',
+                'inspectorHighlight',
                 {
+                    selector: cssSelector,
                     pickerId: pickerId,
                     container: container,
                 },
@@ -67,74 +107,47 @@
             );
             if (response.isActive) {
                 pickingElement = true;
-                previousSelector = cssSelector;
-                setStatus('inspecting', 'click html element to get CSS selector');
-            }
-        }
-    }
-
-    async function handleHighlight() {
-        const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-        if (tab?.id) {
-            if (highlightingElement) {
-                const response = await sendMessage('inspectorDeactivate', undefined, tab.id);
-
-                if (!response.isActive) {
-                    pickingElement = false;
-                    foundElements = 0;
-                    highlightingElement = false;
-                    setStatus('idle', 'Ready');
-                }
-                return;
-            } else {
-                const response = await sendMessage(
-                    'inspectorHighlight',
-                    {
-                        selector: cssSelector,
-                        pickerId: pickerId,
-                        container: container,
-                    },
-                    tab.id,
+                highlightingElement = true;
+                foundElements = response.foundElements;
+                setStatus(
+                    'inspecting',
+                    `highlighting ${response.foundElements} element ${cssSelector} ${container ? 'in' + container : ''}`,
                 );
-                if (response.isActive) {
-                    pickingElement = true;
-                    highlightingElement = true;
-                    foundElements = response.foundElements;
-                    setStatus(
-                        'inspecting',
-                        `highlighting ${response.foundElements} element ${cssSelector} ${container ? 'in' + container : ''}`,
-                    );
-                }
             }
         }
     }
 
     async function acceptSelection() {
-        const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-        if (tab?.id) {
-            const response = await sendMessage('inspectorAccept', undefined, tab.id);
+        const tab = await requireConnectedTab();
+        if (!tab) return;
 
-            if (response.computedSelector) {
-                cssSelector = response.computedSelector;
-                pickingElement = false;
-                foundElements = 0;
-                setStatus('idle', 'Ready');
-            }
+        const response = await sendMessage('inspectorAccept', undefined, tab.id);
+
+        if (response.computedSelector) {
+            cssSelector = response.computedSelector;
+            pickingElement = false;
+            foundElements = 0;
+            setStatus('idle', 'Ready');
         }
         return;
     }
 
     async function cancelSelection() {
-        const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-        if (tab?.id) {
-            const response = await sendMessage('inspectorDeactivate', undefined, tab.id);
+        const tab = await requireConnectedTab();
+        if (!tab) {
+            pickingElement = false;
+            foundElements = 0;
+            cssSelector = previousSelector;
+            return;
+        }
 
-            if (!response.isActive) {
-                pickingElement = false;
-                foundElements = 0;
-                cssSelector = previousSelector;
-                setStatus('idle', 'Ready');
-            }
+        const response = await sendMessage('inspectorDeactivate', undefined, tab.id);
+
+        if (!response.isActive) {
+            pickingElement = false;
+            foundElements = 0;
+            cssSelector = previousSelector;
+            setStatus('idle', 'Ready');
         }
         return;
     }
@@ -148,6 +161,7 @@
         <div class="flex items-end gap-x-1 flex-start">
             <Input
                 id="css-selector"
+                class="font-mono"
                 bind:value={cssSelector}
                 placeholder="e.g. h1.title, //h2"
                 aria-invalid={isInvalid}
@@ -155,7 +169,7 @@
             {#if pickingElement && !highlightingElement}
                 <Tooltip.Root>
                     <Tooltip.Trigger>
-                        <Button onclick={acceptSelection} variant="outline" size="icon">
+                        <Button aria-label="Accept selection" onclick={acceptSelection} variant="outline" size="icon">
                             <Check />
                         </Button>
                     </Tooltip.Trigger>
@@ -164,7 +178,7 @@
 
                 <Tooltip.Root>
                     <Tooltip.Trigger>
-                        <Button onclick={cancelSelection} variant="destructive" size="icon">
+                        <Button aria-label="Cancel selection" onclick={cancelSelection} variant="destructive" size="icon">
                             <X />
                         </Button>
                     </Tooltip.Trigger>
@@ -174,6 +188,7 @@
                 <Tooltip.Root>
                     <Tooltip.Trigger>
                         <Button
+                            aria-label="Inspect page"
                             onclick={handleInspect}
                             variant="outline"
                             size="icon"
@@ -191,6 +206,7 @@
             <Tooltip.Root>
                 <Tooltip.Trigger>
                     <Toggle
+                        aria-label="Highlight selector"
                         onclick={handleHighlight}
                         variant="outline"
                         disabled={cssSelector == null || cssSelector === ''}

@@ -75,6 +75,10 @@ export default defineContentScript({
             inspector?.deactivate();
         }
 
+        onMessage('ping', () => {
+            return { connected: true };
+        });
+
         onMessage('sidebarClosing', () => {
             // console.log('unloading sidebar in content script');
             cleanup();

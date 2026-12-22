@@ -23,6 +23,7 @@ export interface ProtocolMap {
     }): { paginationStatus: PaginationStateStatus } | undefined;
 
     // Content script
+    ping(): { connected: boolean };
     sidebarClosing(): { success: boolean };
     extractData(data: { selectors: SelectorGroup[] }): {
         result: ExtractedGroup[];
